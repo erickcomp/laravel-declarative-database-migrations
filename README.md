@@ -15,7 +15,7 @@ describe the schema in PHP, review the plan with `schema:plan`, apply it with `s
         { "type": "vcs", "url": "https://github.com/erickcomp/laravel-declarative-database-migrations" }
     ],
     "require": {
-        "erickcomp/laravel-declarative-database-migrations": "dev-main"
+        "erickcomp/laravel-declarative-database-migrations": "dev-master"
     }
 }
 ```

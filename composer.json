@@ -14,7 +14,7 @@
     ],
     "require": {
         "php": ">=8.4",
-        "erickcomp/php-declarative-database-migrations": "dev-main",
+        "erickcomp/php-declarative-database-migrations": "dev-master",
         "illuminate/console": "^13.0",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0"
