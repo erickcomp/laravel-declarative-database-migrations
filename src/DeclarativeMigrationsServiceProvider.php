@@ -11,6 +11,7 @@ use ErickComp\DeclarativeDatabaseMigrations\Loader\DefinitionLoader;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\ApplyCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\HistoryCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\PlanCommand;
+use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\SchemaFromDbCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Dbal\ConnectionFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -49,6 +50,6 @@ final class DeclarativeMigrationsServiceProvider extends ServiceProvider
             __DIR__ . '/../config/declarative-migrations.php' => $this->app->configPath('declarative-migrations.php'),
         ], 'declarative-migrations-config');
 
-        $this->commands([PlanCommand::class, ApplyCommand::class, HistoryCommand::class]);
+        $this->commands([PlanCommand::class, ApplyCommand::class, HistoryCommand::class, SchemaFromDbCommand::class]);
     }
 }
