@@ -60,6 +60,7 @@ php artisan schema:plan --database=reporting  # another connection from config/d
 php artisan schema:plan --out plan.json       # save the plan to review and apply later
 php artisan schema:apply plan.json            # run a saved plan, only if it is still valid
 php artisan schema:history                    # latest applies, from the state table
+php artisan schema:generate                   # write definition files from the existing database
 ```
 
 A typical deploy: CI runs `schema:plan --out plan.json` against a copy of production and attaches
@@ -89,6 +90,23 @@ DB::table($table)->insert([...]);
 The `migrations` table is in the default `ignore` list, so existing migrations keep working
 while tables move to declarative definitions. Index and foreign key names follow Laravel's
 convention, so tables created by migrations compare equal.
+
+### Adopting it in an existing project
+
+`schema:generate` writes the definition files for the tables that are not declared yet, so a
+project with years of migrations can switch without writing its schema by hand. It is the core
+package's `dump` (Laravel's own `schema:dump` writes SQL files, a different thing).
+
+```bash
+php artisan schema:generate                   # into database/schema (the first of "paths")
+php artisan schema:generate --tables='users,orders_*' --dry-run
+php artisan schema:generate --family='log_{year}'
+php artisan schema:generate --no-families --force
+```
+
+Right after it, `schema:plan` shows no changes. Tables whose names differ only by a number
+(`log_2025`, `log_2026`) are suggested as a family; the `migrations` table and the other
+ignored tables are left out. See the core package's README for the details.
 
 ## Configuration
 

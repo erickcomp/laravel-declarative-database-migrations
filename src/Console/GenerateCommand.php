@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace ErickComp\LaravelDeclarativeDatabaseMigrations\Console;
+
+use ErickComp\DeclarativeDatabaseMigrations\Config\Config;
+use ErickComp\DeclarativeDatabaseMigrations\Definition\Database;
+use ErickComp\DeclarativeDatabaseMigrations\Dump\Dumper;
+use ErickComp\DeclarativeDatabaseMigrations\Dump\DumpOptions;
+use ErickComp\DeclarativeDatabaseMigrations\Loader\DefinitionLoader;
+use ErickComp\LaravelDeclarativeDatabaseMigrations\Dbal\ConnectionFactory;
+use Illuminate\Console\Command;
+
+/**
+ * The package's dump, as an Artisan command. Not called schema:dump, which Laravel already
+ * uses for its SQL schema files.
+ */
+final class GenerateCommand extends Command
+{
+    protected $signature = 'schema:generate
+        {--database= : The database connection to use}
+        {--out= : Directory to write to (default: the first of "paths")}
+        {--tables= : Only these tables, comma-separated: names, globs or /regex/}
+        {--family=* : Family pattern to use, such as log_{year}, instead of guessing}
+        {--no-families : Do not look for families: one file per table}
+        {--force : Overwrite files that already exist}
+        {--dry-run : Print the files instead of writing them}';
+
+    protected $description = 'Write schema definition files from the existing database, suggesting table families';
+
+    public function handle(ConnectionFactory $connections, Config $config): int
+    {
+        $connection = $connections->make($this->option('database') ?? config('declarative-migrations.connection'));
+        $out        = $this->option('out');
+        $directory  = is_string($out) && $out !== '' ? $out : ($config->paths[0] ?? database_path('schema'));
+        $existing   = array_values(array_filter($config->paths, static fn (string $p): bool => file_exists($p)));
+        $declared   = $existing === [] ? new Database() : (new DefinitionLoader())->load($existing);
+        $tables     = $this->option('tables');
+
+        $result = (new Dumper($connection, $config))->dump($declared, new DumpOptions(
+            tables: is_string($tables) && $tables !== '' ? array_values(array_filter(array_map(trim(...), explode(',', $tables)))) : [],
+            families: array_values(array_map(strval(...), (array) $this->option('family'))),
+            guessFamilies: ! $this->option('no-families'),
+        ));
+
+        if ($result->skipped !== []) {
+            $this->line(sprintf('Already declared, left out: %s.', implode(', ', $result->skipped)));
+        }
+
+        if ($result->isEmpty()) {
+            $this->line('Nothing to generate: every table is declared or ignored.');
+
+            return self::SUCCESS;
+        }
+
+        $display = static fn (string $path): string => str_starts_with($path, base_path() . '/') ? substr($path, strlen(base_path()) + 1) : $path;
+
+        if ($this->option('dry-run')) {
+            foreach ($result->files as $name => $code) {
+                $this->comment('// ' . $display(rtrim($directory, '/\\') . '/' . $name));
+                $this->output->writeln($code, \Symfony\Component\Console\Output\OutputInterface::OUTPUT_RAW);
+            }
+        } else {
+            $taken = $result->existingFiles($directory);
+
+            if ($taken !== [] && ! $this->option('force')) {
+                $this->error(sprintf('These files already exist: %s. Nothing was written; use --force to overwrite them.', implode(', ', $taken)));
+
+                return self::FAILURE;
+            }
+
+            $result->write($directory);
+        }
+
+        foreach ($result->summary($directory, $display) as $line) {
+            $this->output->writeln($line, \Symfony\Component\Console\Output\OutputInterface::OUTPUT_RAW);
+        }
+
+        return self::SUCCESS;
+    }
+}
