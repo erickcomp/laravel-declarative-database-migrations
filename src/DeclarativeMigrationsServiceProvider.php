@@ -9,6 +9,7 @@ use ErickComp\DeclarativeDatabaseMigrations\Definition\Database;
 use ErickComp\DeclarativeDatabaseMigrations\Families\Families;
 use ErickComp\DeclarativeDatabaseMigrations\Loader\DefinitionLoader;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\ApplyCommand;
+use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\HistoryCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\PlanCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Dbal\ConnectionFactory;
 use Illuminate\Contracts\Foundation\Application;
@@ -48,6 +49,6 @@ final class DeclarativeMigrationsServiceProvider extends ServiceProvider
             __DIR__ . '/../config/declarative-migrations.php' => $this->app->configPath('declarative-migrations.php'),
         ], 'declarative-migrations-config');
 
-        $this->commands([PlanCommand::class, ApplyCommand::class]);
+        $this->commands([PlanCommand::class, ApplyCommand::class, HistoryCommand::class]);
     }
 }

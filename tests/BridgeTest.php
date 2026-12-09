@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ErickComp\LaravelDeclarativeDatabaseMigrations\Tests;
 
+use ErickComp\DeclarativeDatabaseMigrations\Execution\StalePlan;
 use ErickComp\DeclarativeDatabaseMigrations\Families\Families;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\DeclarativeMigrationsServiceProvider;
 use Illuminate\Support\Facades\DB;
@@ -59,6 +60,50 @@ final class BridgeTest extends TestCase
         });
 
         $this->artisan('schema:plan')->doesntExpectOutputToContain('migrations')->assertSuccessful();
+    }
+
+    public function testSavedPlanRoundTrip(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'ddm-plan');
+
+        try {
+            $this->artisan('schema:plan', ['--out' => $file])->assertSuccessful();
+
+            $saved = json_decode((string) file_get_contents($file), true);
+            self::assertSame('create table users', $saved['steps'][0]['description']);
+            self::assertFalse(Schema::hasTable('users'));
+
+            $this->artisan('schema:apply', ['plan' => $file, '--force' => true])
+                ->expectsOutputToContain('still valid')
+                ->assertSuccessful();
+
+            self::assertTrue(Schema::hasTable('users'));
+            self::assertSame('applied', DB::table('ddm_schema_state')->value('status'));
+            self::assertSame('saved', DB::table('ddm_schema_state')->value('source'));
+
+            $this->artisan('schema:history')->expectsOutputToContain('applied')->assertSuccessful();
+        } finally {
+            @unlink($file);
+        }
+    }
+
+    public function testStaleSavedPlanIsRefused(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'ddm-plan');
+
+        try {
+            $this->artisan('schema:plan', ['--out' => $file])->assertSuccessful();
+
+            // The database changes before the apply.
+            Schema::create('users', static function ($table): void {
+                $table->id();
+            });
+
+            $this->expectException(StalePlan::class);
+            $this->artisan('schema:apply', ['plan' => $file, '--force' => true])->run();
+        } finally {
+            @unlink($file);
+        }
     }
 
     public function testFamiliesAtRuntime(): void

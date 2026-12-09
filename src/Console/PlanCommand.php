@@ -6,7 +6,9 @@ namespace ErickComp\LaravelDeclarativeDatabaseMigrations\Console;
 
 use ErickComp\DeclarativeDatabaseMigrations\Config\Config;
 use ErickComp\DeclarativeDatabaseMigrations\Definition\Database;
+use ErickComp\DeclarativeDatabaseMigrations\Loader\DefinitionLoader;
 use ErickComp\DeclarativeDatabaseMigrations\Plan\Planner;
+use ErickComp\DeclarativeDatabaseMigrations\Plan\SavedPlan;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Dbal\ConnectionFactory;
 use Illuminate\Console\Command;
 
@@ -17,6 +19,7 @@ final class PlanCommand extends Command
     protected $signature = 'schema:plan
         {--database= : The database connection to use}
         {--sql : Print only the SQL statements}
+        {--out= : Save the plan to this file (JSON), to run it later with "schema:apply <file>"}
         {--exit-code : Exit with 2 when the plan is not empty (CI drift check)}';
 
     protected $description = 'Show what schema:apply would change, without changing anything';
@@ -29,6 +32,17 @@ final class PlanCommand extends Command
         $this->output->write($this->option('sql')
             ? implode(";\n", $plan->toSql()) . ($plan->isEmpty() ? '' : ";\n")
             : $plan->toText());
+
+        $out = $this->option('out');
+
+        if (is_string($out) && $out !== '') {
+            SavedPlan::fromPlan($plan, $connection, (new DefinitionLoader())->fingerprint($config->paths))->write($out);
+            $this->output->getErrorStyle()->writeln(sprintf(
+                '<info>Plan saved to %s.</info> Apply it with: php artisan schema:apply %s',
+                $out,
+                $out,
+            ));
+        }
 
         return $this->option('exit-code') && ! $plan->isEmpty() ? self::EXIT_CHANGES : self::SUCCESS;
     }
