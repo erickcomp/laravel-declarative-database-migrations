@@ -1,0 +1,91 @@
+# Laravel bridge for Declarative Database Migrations
+
+Laravel 13+ integration for
+[erickcomp/php-declarative-database-migrations](https://github.com/erickcomp/php-declarative-database-migrations):
+describe the schema in PHP, review the plan with `schema:plan`, apply it with `schema:apply`.
+
+> Status: early development. Not on Packagist yet; install from GitHub.
+
+## Installation
+
+```json
+{
+    "repositories": [
+        { "type": "vcs", "url": "https://github.com/erickcomp/php-declarative-database-migrations" },
+        { "type": "vcs", "url": "https://github.com/erickcomp/laravel-declarative-database-migrations" }
+    ],
+    "require": {
+        "erickcomp/laravel-declarative-database-migrations": "dev-main"
+    }
+}
+```
+
+The service provider is discovered automatically. To publish the configuration:
+
+```bash
+php artisan vendor:publish --tag=declarative-migrations-config
+```
+
+## Usage
+
+Put definition files in `database/schema` (see the core package for the full API):
+
+```php
+// database/schema/users.php
+use ErickComp\DeclarativeDatabaseMigrations\Definition\{Database, Table};
+
+return static function (Database $s): void {
+    $s->table('users', function (Table $t) {
+        $t->id();
+        $t->string('email', 190)->unique();
+        $t->string('name', 120);
+        $t->timestamps();
+    });
+
+    $s->family('log', 'log_{year}', function (Table $t) {
+        $t->id();
+        $t->string('level', 10);
+        $t->text('message');
+        $t->dateTime('created_at');
+    })->ensureAhead(1);
+};
+```
+
+```bash
+php artisan schema:plan                       # what would change
+php artisan schema:plan --exit-code           # exit 2 when there are changes (CI drift check)
+php artisan schema:apply                      # asks for confirmation; in production, like migrate
+php artisan schema:apply --force --allow-destructive
+php artisan schema:plan --database=reporting  # another connection from config/database.php
+```
+
+The commands use the PDO of Laravel's own connection, so they see the same database and
+transaction as the application (in-memory SQLite in tests included).
+
+### Table families at runtime
+
+```php
+use ErickComp\DeclarativeDatabaseMigrations\Families\Families;
+
+$families = app(Families::class);
+
+$table = $families->tableFor('log', now());     // "log_2026"
+$families->ensure('log', now()->addYear());      // creates log_2027 from the template if missing
+
+DB::table($table)->insert([...]);
+```
+
+### Alongside classic migrations
+
+The `migrations` table is in the default `ignore` list, so existing migrations keep working
+while tables move to declarative definitions. Index and foreign key names follow Laravel's
+convention, so tables created by migrations compare equal.
+
+## Configuration
+
+`config/declarative-migrations.php`: `connection`, `paths`, `ignore` and `undeclared`
+(`report`, `fail` or `prune` per object kind). See the comments in the file.
+
+## License
+
+MIT

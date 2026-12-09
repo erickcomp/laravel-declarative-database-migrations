@@ -1,0 +1,54 @@
+{
+    "name": "erickcomp/laravel-declarative-database-migrations",
+    "description": "Laravel bridge for erickcomp/php-declarative-database-migrations: declarative schema, reviewable plans, Artisan commands.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "laravel",
+        "database",
+        "migrations",
+        "schema",
+        "declarative",
+        "doctrine",
+        "dbal"
+    ],
+    "require": {
+        "php": ">=8.4",
+        "erickcomp/php-declarative-database-migrations": "dev-main",
+        "illuminate/console": "^13.0",
+        "illuminate/database": "^13.0",
+        "illuminate/support": "^13.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^11.0",
+        "phpunit/phpunit": "^12.0"
+    },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/erickcomp/php-declarative-database-migrations"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "ErickComp\\LaravelDeclarativeDatabaseMigrations\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "ErickComp\\LaravelDeclarativeDatabaseMigrations\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "ErickComp\\LaravelDeclarativeDatabaseMigrations\\DeclarativeMigrationsServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
+}
