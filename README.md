@@ -60,7 +60,7 @@ php artisan schema:plan --database=reporting  # another connection from config/d
 php artisan schema:plan --out plan.json       # save the plan to review and apply later
 php artisan schema:apply plan.json            # run a saved plan, only if it is still valid
 php artisan schema:history                    # latest applies, from the state table
-php artisan schema:generate                   # write definition files from the existing database
+php artisan schema:from-db                    # write definition files from the existing database
 ```
 
 A typical deploy: CI runs `schema:plan --out plan.json` against a copy of production and attaches
@@ -93,15 +93,15 @@ convention, so tables created by migrations compare equal.
 
 ### Adopting it in an existing project
 
-`schema:generate` writes the definition files for the tables that are not declared yet, so a
+`schema:from-db` writes the definition files for the tables that are not declared yet, so a
 project with years of migrations can switch without writing its schema by hand. It is the core
-package's `dump` (Laravel's own `schema:dump` writes SQL files, a different thing).
+package's `ddm schema-from-db` (not to be confused with Laravel's `schema:dump`, which writes SQL files).
 
 ```bash
-php artisan schema:generate                   # into database/schema (the first of "paths")
-php artisan schema:generate --tables='users,orders_*' --dry-run
-php artisan schema:generate --family='log_{year}'
-php artisan schema:generate --no-families --force
+php artisan schema:from-db                    # into database/schema (the first of "paths")
+php artisan schema:from-db --tables='users,orders_*' --dry-run
+php artisan schema:from-db --family='log_{year}'
+php artisan schema:from-db --no-families --force
 ```
 
 Right after it, `schema:plan` shows no changes. Tables whose names differ only by a number

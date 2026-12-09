@@ -6,19 +6,19 @@ namespace ErickComp\LaravelDeclarativeDatabaseMigrations\Console;
 
 use ErickComp\DeclarativeDatabaseMigrations\Config\Config;
 use ErickComp\DeclarativeDatabaseMigrations\Definition\Database;
-use ErickComp\DeclarativeDatabaseMigrations\Dump\Dumper;
-use ErickComp\DeclarativeDatabaseMigrations\Dump\DumpOptions;
+use ErickComp\DeclarativeDatabaseMigrations\Generation\DefinitionGenerator;
+use ErickComp\DeclarativeDatabaseMigrations\Generation\GenerationOptions;
 use ErickComp\DeclarativeDatabaseMigrations\Loader\DefinitionLoader;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Dbal\ConnectionFactory;
 use Illuminate\Console\Command;
 
 /**
- * The package's dump, as an Artisan command. Not called schema:dump, which Laravel already
+ * The package's schema-from-db, as an Artisan command. Not schema:dump, which Laravel already
  * uses for its SQL schema files.
  */
-final class GenerateCommand extends Command
+final class SchemaFromDbCommand extends Command
 {
-    protected $signature = 'schema:generate
+    protected $signature = 'schema:from-db
         {--database= : The database connection to use}
         {--out= : Directory to write to (default: the first of "paths")}
         {--tables= : Only these tables, comma-separated: names, globs or /regex/}
@@ -38,7 +38,7 @@ final class GenerateCommand extends Command
         $declared   = $existing === [] ? new Database() : (new DefinitionLoader())->load($existing);
         $tables     = $this->option('tables');
 
-        $result = (new Dumper($connection, $config))->dump($declared, new DumpOptions(
+        $result = (new DefinitionGenerator($connection, $config))->generate($declared, new GenerationOptions(
             tables: is_string($tables) && $tables !== '' ? array_values(array_filter(array_map(trim(...), explode(',', $tables)))) : [],
             families: array_values(array_map(strval(...), (array) $this->option('family'))),
             guessFamilies: ! $this->option('no-families'),

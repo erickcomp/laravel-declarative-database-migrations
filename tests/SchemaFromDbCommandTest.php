@@ -9,7 +9,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Orchestra\Testbench\TestCase;
 
-final class GenerateCommandTest extends TestCase
+final class SchemaFromDbCommandTest extends TestCase
 {
     private string $dir;
 
@@ -20,7 +20,7 @@ final class GenerateCommandTest extends TestCase
 
     protected function defineEnvironment($app): void
     {
-        $this->dir = sys_get_temp_dir() . '/ddm-generate-' . bin2hex(random_bytes(4));
+        $this->dir = sys_get_temp_dir() . '/ddm-schema-from-db-' . bin2hex(random_bytes(4));
 
         $app['config']->set('database.default', 'testing');
         $app['config']->set('declarative-migrations.paths', [$this->dir]);
@@ -71,7 +71,7 @@ final class GenerateCommandTest extends TestCase
             });
         }
 
-        $this->artisan('schema:generate')
+        $this->artisan('schema:from-db')
             ->expectsOutputToContain('suggested family "log", pattern log_{year}')
             ->expectsOutputToContain('shows no changes')
             ->assertSuccessful();
@@ -88,7 +88,7 @@ final class GenerateCommandTest extends TestCase
             ->expectsOutputToContain('Nothing to do')
             ->assertExitCode(0);
 
-        $this->artisan('schema:generate')
+        $this->artisan('schema:from-db')
             ->expectsOutputToContain('Nothing to generate')
             ->assertSuccessful();
     }
@@ -103,11 +103,11 @@ final class GenerateCommandTest extends TestCase
         mkdir($this->dir);
         file_put_contents($this->dir . '/notes.php', "<?php\nreturn static function (\$s): void {};\n");
 
-        $this->artisan('schema:generate')
+        $this->artisan('schema:from-db')
             ->expectsOutputToContain('already exist')
             ->assertFailed();
 
-        $this->artisan('schema:generate', ['--force' => true])->assertSuccessful();
+        $this->artisan('schema:from-db', ['--force' => true])->assertSuccessful();
 
         self::assertStringContainsString("\$s->table('notes'", (string) file_get_contents($this->dir . '/notes.php'));
     }
