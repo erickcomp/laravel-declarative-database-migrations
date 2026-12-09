@@ -36,4 +36,15 @@ return [
         'foreign_keys' => 'prune',
     ],
 
+    /*
+     | Table where every schema:apply is recorded (status, steps, errors, hashes, duration).
+     | Created on the first apply and never part of the plan.
+     */
+    'state_table' => 'ddm_schema_state',
+
+    /*
+     | Seconds schema:apply waits for another apply on the same database before giving up.
+     */
+    'lock_timeout' => 60,
+
 ];

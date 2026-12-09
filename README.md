@@ -57,7 +57,16 @@ php artisan schema:plan --exit-code           # exit 2 when there are changes (C
 php artisan schema:apply                      # asks for confirmation; in production, like migrate
 php artisan schema:apply --force --allow-destructive
 php artisan schema:plan --database=reporting  # another connection from config/database.php
+php artisan schema:plan --out plan.json       # save the plan to review and apply later
+php artisan schema:apply plan.json            # run a saved plan, only if it is still valid
+php artisan schema:history                    # latest applies, from the state table
 ```
+
+A typical deploy: CI runs `schema:plan --out plan.json` against a copy of production and attaches
+the file to the pull request; the deploy runs `schema:apply plan.json --force`. If the database,
+the definition or the data changed in between, the apply refuses and changes nothing.
+Every apply is recorded in `ddm_schema_state`, and two applies never run at the same time on
+the same database (see the core package's README for how the lock works on each database).
 
 The commands use the PDO of Laravel's own connection, so they see the same database and
 transaction as the application (in-memory SQLite in tests included).
@@ -83,8 +92,9 @@ convention, so tables created by migrations compare equal.
 
 ## Configuration
 
-`config/declarative-migrations.php`: `connection`, `paths`, `ignore` and `undeclared`
-(`report`, `fail` or `prune` per object kind). See the comments in the file.
+`config/declarative-migrations.php`: `connection`, `paths`, `ignore`, `undeclared`
+(`report`, `fail` or `prune` per object kind), `state_table` and `lock_timeout`.
+See the comments in the file.
 
 ## License
 
