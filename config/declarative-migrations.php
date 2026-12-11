@@ -48,6 +48,20 @@ return [
     'lock_timeout' => 60,
 
     /*
+     | Data patches: PHP files that return a DataPatch and run once per database, inside
+     | schema:apply. The file name is the id. A file may return a class name instead; the class
+     | is then resolved from the container. A missing database/patches directory is fine.
+     */
+    'patches' => [
+        database_path('patches'),
+    ],
+
+    /*
+     | Table where the data patches that ran are recorded. Never part of the plan.
+     */
+    'patches_table' => 'ddm_data_patches',
+
+    /*
      | PHP definition files: false is Laravel's rule (columns are NOT NULL unless they say
      | nullable()); true is SQL's and DBML's (NULL unless they say notNull()).
      */

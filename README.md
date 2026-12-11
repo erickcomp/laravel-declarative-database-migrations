@@ -64,6 +64,8 @@ php artisan schema:plan --database=reporting  # another connection from config/d
 php artisan schema:plan --out plan.json       # save the plan to review and apply later
 php artisan schema:apply plan.json            # run a saved plan, only if it is still valid
 php artisan schema:history                    # latest applies, from the state table
+php artisan schema:patches                    # data patches: pending, applied, marked, changed
+php artisan schema:patches:mark-applied 2026_12_11_split_full_name   # record without running
 php artisan schema:from-db                    # write definition files from the existing database
 ```
 
@@ -88,6 +90,31 @@ $families->ensure('log', now()->addYear());      // creates log_2027 from the te
 
 DB::table($table)->insert([...]);
 ```
+
+### Data patches
+
+For data changes the schema cannot express (splitting a column, moving rows, removing
+duplicates), put a file in `database/patches`. It runs once per database, inside
+`schema:apply`, and the file name is its id:
+
+```php
+// database/patches/2026_12_11_split_full_name.php
+use Doctrine\DBAL\Connection;
+use ErickComp\DeclarativeDatabaseMigrations\Patch\DataPatch;
+
+return new class extends DataPatch {
+    public function apply(Connection $db): void
+    {
+        $db->executeStatement("UPDATE users SET first_name = ..., last_name = ... WHERE first_name IS NULL");
+    }
+};
+```
+
+A file may return a class name instead (`return SplitFullName::class;`); the bridge builds it
+with the container, so its constructor can receive services. Patches run by default after new
+columns exist and before columns are dropped (`phase()` changes that), are recorded in
+`ddm_data_patches`, and show up in `schema:plan`. See the core package's README for phases,
+dependencies and failures.
 
 ### Alongside classic migrations
 
@@ -116,7 +143,7 @@ ignored tables are left out. See the core package's README for the details.
 ## Configuration
 
 `config/declarative-migrations.php`: `connection`, `paths`, `ignore`, `undeclared`
-(`report`, `fail` or `prune` per object kind), `state_table`, `lock_timeout`,
+(`report`, `fail` or `prune` per object kind), `state_table`, `lock_timeout`, `patches`, `patches_table`,
 `php.nullable_by_default` and `dbml.explicit_nullability`. See the comments in the file.
 
 Unlike the core package, the bridge uses Laravel's rule for PHP definitions by default: columns
