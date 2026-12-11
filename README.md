@@ -116,8 +116,13 @@ ignored tables are left out. See the core package's README for the details.
 ## Configuration
 
 `config/declarative-migrations.php`: `connection`, `paths`, `ignore`, `undeclared`
-(`report`, `fail` or `prune` per object kind), `state_table` and `lock_timeout`.
-See the comments in the file.
+(`report`, `fail` or `prune` per object kind), `state_table`, `lock_timeout`,
+`php.nullable_by_default` and `dbml.explicit_nullability`. See the comments in the file.
+
+Unlike the core package, the bridge uses Laravel's rule for PHP definitions by default: columns
+are NOT NULL unless they say `nullable()`, as in Laravel migrations. Set
+`'php' => ['nullable_by_default' => true]` for SQL's rule (NULL unless `notNull()`). DBML files
+always follow DBML's rule.
 
 ## License
 
