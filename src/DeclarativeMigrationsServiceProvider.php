@@ -32,7 +32,7 @@ final class DeclarativeMigrationsServiceProvider extends ServiceProvider
         });
 
         // The definition is loaded on first use only.
-        $this->app->singleton(Database::class, static fn (Application $app): Database => (new DefinitionLoader())->load($app->make(Config::class)->paths));
+        $this->app->singleton(Database::class, static fn (Application $app): Database => DefinitionLoader::for($app->make(Config::class))->load($app->make(Config::class)->paths));
 
         $this->app->singleton(Families::class, static fn (Application $app): Families => new Families(
             $app->make(ConnectionFactory::class)->make($app->make('config')->get('declarative-migrations.connection')),

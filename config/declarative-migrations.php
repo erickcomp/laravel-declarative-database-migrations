@@ -47,4 +47,20 @@ return [
      */
     'lock_timeout' => 60,
 
+    /*
+     | PHP definition files: false is Laravel's rule (columns are NOT NULL unless they say
+     | nullable()); true is SQL's and DBML's (NULL unless they say notNull()).
+     */
+    'php' => [
+        'nullable_by_default' => false,
+    ],
+
+    /*
+     | DBML files: columns are nullable unless they say "not null", as in every DBML tool.
+     | With explicit_nullability, every column must say "null" or "not null".
+     */
+    'dbml' => [
+        'explicit_nullability' => false,
+    ],
+
 ];

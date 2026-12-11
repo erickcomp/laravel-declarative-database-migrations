@@ -20,10 +20,11 @@ final class SchemaFromDbCommand extends Command
 {
     protected $signature = 'schema:from-db
         {--database= : The database connection to use}
-        {--out= : Directory to write to (default: the first of "paths")}
+        {--out= : Directory to write to (default: the first of "paths"); with --format=dbml it may name the .dbml file}
         {--tables= : Only these tables, comma-separated: names, globs or /regex/}
         {--family=* : Family pattern to use, such as log_{year}, instead of guessing}
         {--no-families : Do not look for families: one file per table}
+        {--format=php : php (one file per table or family) or dbml (one DBML file)}
         {--force : Overwrite files that already exist}
         {--dry-run : Print the files instead of writing them}';
 
@@ -33,15 +34,26 @@ final class SchemaFromDbCommand extends Command
     {
         $connection = $connections->make($this->option('database') ?? config('declarative-migrations.connection'));
         $out        = $this->option('out');
+        $format     = (string) $this->option('format');
+        $dbmlFile   = 'schema.dbml';
+
+        // With --format=dbml, --out may name the file itself.
+        if ($format === GenerationOptions::DBML && is_string($out) && str_ends_with(strtolower($out), '.dbml')) {
+            $dbmlFile = basename($out);
+            $out      = dirname($out);
+        }
+
         $directory  = is_string($out) && $out !== '' ? $out : ($config->paths[0] ?? database_path('schema'));
         $existing   = array_values(array_filter($config->paths, static fn (string $p): bool => file_exists($p)));
-        $declared   = $existing === [] ? new Database() : (new DefinitionLoader())->load($existing);
+        $declared   = $existing === [] ? new Database() : DefinitionLoader::for($config)->load($existing);
         $tables     = $this->option('tables');
 
         $result = (new DefinitionGenerator($connection, $config))->generate($declared, new GenerationOptions(
             tables: is_string($tables) && $tables !== '' ? array_values(array_filter(array_map(trim(...), explode(',', $tables)))) : [],
             families: array_values(array_map(strval(...), (array) $this->option('family'))),
             guessFamilies: ! $this->option('no-families'),
+            format: $format,
+            dbmlFile: $dbmlFile,
         ));
 
         if ($result->skipped !== []) {

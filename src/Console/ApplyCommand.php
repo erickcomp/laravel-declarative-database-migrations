@@ -10,6 +10,7 @@ use ErickComp\DeclarativeDatabaseMigrations\Execution\Migrator;
 use ErickComp\DeclarativeDatabaseMigrations\Loader\DefinitionLoader;
 use ErickComp\DeclarativeDatabaseMigrations\Plan\Plan;
 use ErickComp\DeclarativeDatabaseMigrations\Plan\SavedPlan;
+use ErickComp\DeclarativeDatabaseMigrations\Plan\SkipDestructive;
 use ErickComp\DeclarativeDatabaseMigrations\Plan\Step;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Dbal\ConnectionFactory;
 use Illuminate\Console\Command;
@@ -23,6 +24,8 @@ final class ApplyCommand extends Command
         {plan? : A plan file saved with "schema:plan --out"; it runs only if planning now gives the same plan}
         {--database= : The database connection to use}
         {--allow-destructive : Allow steps that drop columns or tables, or narrow types}
+        {--skip-destructive= : Leave these destructive steps pending: comma-separated tables or table.column}
+        {--skip-destructive-all : Leave every destructive step pending}
         {--force : Do not ask for confirmation}';
 
     protected $description = 'Bring the database to the declared schema, or run a plan saved with "schema:plan --out"';
@@ -62,10 +65,11 @@ final class ApplyCommand extends Command
 
         $allowDestructive = (bool) $this->option('allow-destructive');
         $definitionHash   = (new DefinitionLoader())->fingerprint($config->paths);
+        $skip             = $this->skip();
 
         $result = $saved === null
-            ? $migrator->apply($database, $allowDestructive, $review, $onStep, $definitionHash)
-            : $migrator->applySaved($saved, $database, $allowDestructive, $review, $onStep, $definitionHash);
+            ? $migrator->apply($database, $allowDestructive, $review, $onStep, $definitionHash, skip: $skip)
+            : $migrator->applySaved($saved, $database, $allowDestructive, $review, $onStep, $definitionHash, skip: $skip);
 
         if (! $result->applied) {
             return self::FAILURE;
@@ -76,5 +80,20 @@ final class ApplyCommand extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    private function skip(): SkipDestructive
+    {
+        $list = $this->option('skip-destructive');
+
+        if ($this->option('skip-destructive-all')) {
+            if (is_string($list) && $list !== '') {
+                throw new \InvalidArgumentException('Use --skip-destructive or --skip-destructive-all, not both.');
+            }
+
+            return SkipDestructive::all();
+        }
+
+        return is_string($list) && $list !== '' ? SkipDestructive::fromList($list) : SkipDestructive::none();
     }
 }

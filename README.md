@@ -2,7 +2,7 @@
 
 Laravel 13+ integration for
 [erickcomp/php-declarative-database-migrations](https://github.com/erickcomp/php-declarative-database-migrations):
-describe the schema in PHP, review the plan with `schema:plan`, apply it with `schema:apply`.
+describe the schema in PHP or DBML, review the plan with `schema:plan`, apply it with `schema:apply`.
 
 > Status: early development. Not on Packagist yet; install from GitHub.
 
@@ -28,7 +28,9 @@ php artisan vendor:publish --tag=declarative-migrations-config
 
 ## Usage
 
-Put definition files in `database/schema` (see the core package for the full API):
+Put definition files in `database/schema` (see the core package for the full API). They can be
+PHP files or [DBML files](https://github.com/erickcomp/php-declarative-database-migrations/blob/master/docs/dbml.md),
+or both:
 
 ```php
 // database/schema/users.php
@@ -56,6 +58,8 @@ php artisan schema:plan                       # what would change
 php artisan schema:plan --exit-code           # exit 2 when there are changes (CI drift check)
 php artisan schema:apply                      # asks for confirmation; in production, like migrate
 php artisan schema:apply --force --allow-destructive
+php artisan schema:apply --allow-destructive --skip-destructive=orders,users.legacy_hash  # leave these pending
+php artisan schema:apply --skip-destructive-all   # destructive steps stay pending
 php artisan schema:plan --database=reporting  # another connection from config/database.php
 php artisan schema:plan --out plan.json       # save the plan to review and apply later
 php artisan schema:apply plan.json            # run a saved plan, only if it is still valid
@@ -102,6 +106,7 @@ php artisan schema:from-db                    # into database/schema (the first 
 php artisan schema:from-db --tables='users,orders_*' --dry-run
 php artisan schema:from-db --family='log_{year}'
 php artisan schema:from-db --no-families --force
+php artisan schema:from-db --format=dbml --out database/schema/app.dbml   # one DBML file
 ```
 
 Right after it, `schema:plan` shows no changes. Tables whose names differ only by a number
@@ -111,8 +116,13 @@ ignored tables are left out. See the core package's README for the details.
 ## Configuration
 
 `config/declarative-migrations.php`: `connection`, `paths`, `ignore`, `undeclared`
-(`report`, `fail` or `prune` per object kind), `state_table` and `lock_timeout`.
-See the comments in the file.
+(`report`, `fail` or `prune` per object kind), `state_table`, `lock_timeout`,
+`php.nullable_by_default` and `dbml.explicit_nullability`. See the comments in the file.
+
+Unlike the core package, the bridge uses Laravel's rule for PHP definitions by default: columns
+are NOT NULL unless they say `nullable()`, as in Laravel migrations. Set
+`'php' => ['nullable_by_default' => true]` for SQL's rule (NULL unless `notNull()`). DBML files
+always follow DBML's rule.
 
 ## License
 

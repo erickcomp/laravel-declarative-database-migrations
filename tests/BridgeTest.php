@@ -52,6 +52,16 @@ final class BridgeTest extends TestCase
             ->assertExitCode(0);
     }
 
+    public function testColumnsFollowLaravelsNullabilityRuleByDefault(): void
+    {
+        $this->artisan('schema:apply', ['--force' => true])->assertSuccessful();
+
+        $columns = collect(Schema::getColumns('users'))->keyBy('name');
+
+        self::assertFalse($columns['name']['nullable']);
+        self::assertTrue($columns['created_at']['nullable']);
+    }
+
     public function testMigrationsTableIsIgnoredByDefault(): void
     {
         Schema::create('migrations', static function ($table): void {
