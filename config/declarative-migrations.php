@@ -47,4 +47,12 @@ return [
      */
     'lock_timeout' => 60,
 
+    /*
+     | DBML files: columns are nullable unless they say "not null", as in every DBML tool.
+     | With explicit_nullability, every column must say "null" or "not null".
+     */
+    'dbml' => [
+        'explicit_nullability' => false,
+    ],
+
 ];

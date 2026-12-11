@@ -45,7 +45,7 @@ final class SchemaFromDbCommand extends Command
 
         $directory  = is_string($out) && $out !== '' ? $out : ($config->paths[0] ?? database_path('schema'));
         $existing   = array_values(array_filter($config->paths, static fn (string $p): bool => file_exists($p)));
-        $declared   = $existing === [] ? new Database() : (new DefinitionLoader())->load($existing);
+        $declared   = $existing === [] ? new Database() : DefinitionLoader::for($config)->load($existing);
         $tables     = $this->option('tables');
 
         $result = (new DefinitionGenerator($connection, $config))->generate($declared, new GenerationOptions(

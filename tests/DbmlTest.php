@@ -103,4 +103,15 @@ final class DbmlTest extends TestCase
 
         $this->artisan('schema:apply', ['--force' => true, '--skip-destructive' => 'users.nope'])->run();
     }
+
+    public function testExplicitNullabilityComesFromTheConfig(): void
+    {
+        $this->app['config']->set('declarative-migrations.dbml.explicit_nullability', true);
+        $this->app->forgetInstance(\ErickComp\DeclarativeDatabaseMigrations\Config\Config::class);
+        file_put_contents($this->dir . '/more.dbml', "Table more {\n  id int [pk]\n  memo text\n}\n");
+
+        $this->expectException(\ErickComp\DeclarativeDatabaseMigrations\Dbml\DbmlException::class);
+        $this->expectExceptionMessage('Column memo must say "null" or "not null"');
+        $this->artisan('schema:plan')->run();
+    }
 }
