@@ -8,8 +8,11 @@ use ErickComp\DeclarativeDatabaseMigrations\Config\Config;
 use ErickComp\DeclarativeDatabaseMigrations\Definition\Database;
 use ErickComp\DeclarativeDatabaseMigrations\Families\Families;
 use ErickComp\DeclarativeDatabaseMigrations\Loader\DefinitionLoader;
+use ErickComp\DeclarativeDatabaseMigrations\Patch\DataPatch;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\ApplyCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\HistoryCommand;
+use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\PatchesCommand;
+use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\PatchesMarkAppliedCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\PlanCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\SchemaFromDbCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Dbal\ConnectionFactory;
@@ -27,6 +30,15 @@ final class DeclarativeMigrationsServiceProvider extends ServiceProvider
         $this->app->singleton(Config::class, static function (Application $app): Config {
             /** @var array<string, mixed> $config */
             $config = $app->make('config')->get('declarative-migrations', []);
+
+            // The default database/patches may not exist; paths set by the application must.
+            $config['patches'] = array_values(array_filter(
+                (array) ($config['patches'] ?? []),
+                static fn (mixed $path): bool => $path !== $app->databasePath('patches') || is_dir($path),
+            ));
+
+            // Patch files that return a class name get it built by the container.
+            $config['patch_resolver'] = static fn (string $class): DataPatch => $app->make($class);
 
             return Config::fromArray($config);
         });
@@ -50,6 +62,13 @@ final class DeclarativeMigrationsServiceProvider extends ServiceProvider
             __DIR__ . '/../config/declarative-migrations.php' => $this->app->configPath('declarative-migrations.php'),
         ], 'declarative-migrations-config');
 
-        $this->commands([PlanCommand::class, ApplyCommand::class, HistoryCommand::class, SchemaFromDbCommand::class]);
+        $this->commands([
+            PlanCommand::class,
+            ApplyCommand::class,
+            HistoryCommand::class,
+            SchemaFromDbCommand::class,
+            PatchesCommand::class,
+            PatchesMarkAppliedCommand::class,
+        ]);
     }
 }

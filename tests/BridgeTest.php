@@ -62,6 +62,37 @@ final class BridgeTest extends TestCase
         self::assertTrue($columns['created_at']['nullable']);
     }
 
+    public function testDataPatchesRunOnceAndAreResolvedFromTheContainer(): void
+    {
+        config()->set('declarative-migrations.patches', [__DIR__ . '/fixtures/patches']);
+        config()->set('app.admin_email', 'admin@example.com');
+
+        $this->artisan('schema:patches')
+            ->expectsOutputToContain('1 pending: they run on the next schema:apply.')
+            ->assertSuccessful();
+
+        $this->artisan('schema:plan')
+            ->expectsOutputToContain('[patch before drops] data patch 2026_12_11_seed_admin')
+            ->assertSuccessful();
+
+        $this->artisan('schema:apply', ['--force' => true])->assertSuccessful();
+
+        self::assertSame(['admin@example.com'], DB::table('users')->pluck('email')->all());
+        self::assertTrue(Schema::hasTable('ddm_data_patches'));
+
+        $this->artisan('schema:plan', ['--exit-code' => true])
+            ->expectsOutputToContain('Nothing to do')
+            ->assertExitCode(0);
+
+        $this->artisan('schema:patches')
+            ->expectsOutputToContain('No pending data patches.')
+            ->assertSuccessful();
+
+        $this->artisan('schema:patches:mark-applied', ['patches' => ['2026_12_11_seed_admin']])
+            ->expectsOutputToContain('2026_12_11_seed_admin was already recorded; left as it is.')
+            ->assertSuccessful();
+    }
+
     public function testMigrationsTableIsIgnoredByDefault(): void
     {
         Schema::create('migrations', static function ($table): void {
