@@ -20,15 +20,15 @@ final class ApplyCommand extends Command
 {
     use ConfirmableTrait;
 
-    protected $signature = 'schema:apply
-        {plan? : A plan file saved with "schema:plan --out"; it runs only if planning now gives the same plan}
+    protected $signature = 'ddm:apply
+        {plan? : A plan file saved with "ddm:plan --out"; it runs only if planning now gives the same plan}
         {--database= : The database connection to use}
         {--allow-destructive : Allow steps that drop columns or tables, or narrow types}
         {--skip-destructive= : Leave these destructive steps pending: comma-separated tables or table.column}
         {--skip-destructive-all : Leave every destructive step pending}
         {--force : Do not ask for confirmation}';
 
-    protected $description = 'Bring the database to the declared schema, or run a plan saved with "schema:plan --out"';
+    protected $description = 'Bring the database to the declared schema, or run a plan saved with "ddm:plan --out"';
 
     public function handle(ConnectionFactory $connections, Config $config, Database $database): int
     {

@@ -6,7 +6,7 @@ namespace ErickComp\LaravelDeclarativeDatabaseMigrations;
 
 use ErickComp\DeclarativeDatabaseMigrations\Config\Config;
 use ErickComp\DeclarativeDatabaseMigrations\Definition\Database;
-use ErickComp\DeclarativeDatabaseMigrations\Families\Families;
+use ErickComp\DeclarativeDatabaseMigrations\SplitTables\SplitTables;
 use ErickComp\DeclarativeDatabaseMigrations\Loader\DefinitionLoader;
 use ErickComp\DeclarativeDatabaseMigrations\Patch\DataPatch;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\ApplyCommand;
@@ -15,6 +15,9 @@ use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\PatchesCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\PatchesMarkAppliedCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\PlanCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\SchemaFromDbCommand;
+use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\SplitTablesCreateCommand;
+use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\SplitTablesDropCommand;
+use ErickComp\LaravelDeclarativeDatabaseMigrations\Console\SplitTablesListCommand;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\Dbal\ConnectionFactory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
@@ -46,7 +49,7 @@ final class DeclarativeMigrationsServiceProvider extends ServiceProvider
         // The definition is loaded on first use only.
         $this->app->singleton(Database::class, static fn (Application $app): Database => DefinitionLoader::for($app->make(Config::class))->load($app->make(Config::class)->paths));
 
-        $this->app->singleton(Families::class, static fn (Application $app): Families => new Families(
+        $this->app->singleton(SplitTables::class, static fn (Application $app): SplitTables => new SplitTables(
             $app->make(ConnectionFactory::class)->make($app->make('config')->get('declarative-migrations.connection')),
             $app->make(Database::class),
         ));
@@ -69,6 +72,9 @@ final class DeclarativeMigrationsServiceProvider extends ServiceProvider
             SchemaFromDbCommand::class,
             PatchesCommand::class,
             PatchesMarkAppliedCommand::class,
+            SplitTablesCreateCommand::class,
+            SplitTablesDropCommand::class,
+            SplitTablesListCommand::class,
         ]);
     }
 }

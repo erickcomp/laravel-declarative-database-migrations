@@ -18,17 +18,17 @@ use Illuminate\Console\Command;
  */
 final class SchemaFromDbCommand extends Command
 {
-    protected $signature = 'schema:from-db
+    protected $signature = 'ddm:from-db
         {--database= : The database connection to use}
         {--out= : Directory to write to (default: the first of "paths"); with --format=dbml it may name the .dbml file}
         {--tables= : Only these tables, comma-separated: names, globs or /regex/}
-        {--family=* : Family pattern to use, such as log_{year}, instead of guessing}
-        {--no-families : Do not look for families: one file per table}
-        {--format=php : php (one file per table or family) or dbml (one DBML file)}
+        {--split-table=* : Split table pattern to use, such as log_{year}, instead of guessing}
+        {--no-split-tables : Do not look for split tables: one file per table}
+        {--format=php : php (one file per table or split table) or dbml (one DBML file)}
         {--force : Overwrite files that already exist}
         {--dry-run : Print the files instead of writing them}';
 
-    protected $description = 'Write schema definition files from the existing database, suggesting table families';
+    protected $description = 'Write schema definition files from the existing database, suggesting split tables';
 
     public function handle(ConnectionFactory $connections, Config $config): int
     {
@@ -50,8 +50,8 @@ final class SchemaFromDbCommand extends Command
 
         $result = (new DefinitionGenerator($connection, $config))->generate($declared, new GenerationOptions(
             tables: is_string($tables) && $tables !== '' ? array_values(array_filter(array_map(trim(...), explode(',', $tables)))) : [],
-            families: array_values(array_map(strval(...), (array) $this->option('family'))),
-            guessFamilies: ! $this->option('no-families'),
+            splitTables: array_values(array_map(strval(...), (array) $this->option('split-table'))),
+            guessSplitTables: ! $this->option('no-split-tables'),
             format: $format,
             dbmlFile: $dbmlFile,
         ));

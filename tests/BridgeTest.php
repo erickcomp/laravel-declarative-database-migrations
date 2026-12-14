@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace ErickComp\LaravelDeclarativeDatabaseMigrations\Tests;
 
 use ErickComp\DeclarativeDatabaseMigrations\Execution\StalePlan;
-use ErickComp\DeclarativeDatabaseMigrations\Families\Families;
+use ErickComp\DeclarativeDatabaseMigrations\Plan\PlanningException;
+use ErickComp\DeclarativeDatabaseMigrations\SplitTables\SplitTables;
 use ErickComp\LaravelDeclarativeDatabaseMigrations\DeclarativeMigrationsServiceProvider;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -26,7 +27,7 @@ final class BridgeTest extends TestCase
 
     public function testPlanShowsChangesWithoutApplyingThem(): void
     {
-        $this->artisan('schema:plan', ['--exit-code' => true])
+        $this->artisan('ddm:plan', ['--exit-code' => true])
             ->expectsOutputToContain('create table users')
             ->assertExitCode(2);
 
@@ -37,7 +38,7 @@ final class BridgeTest extends TestCase
     {
         $year = (int) date('Y');
 
-        $this->artisan('schema:apply', ['--force' => true])->assertSuccessful();
+        $this->artisan('ddm:apply', ['--force' => true])->assertSuccessful();
 
         // Same PDO as Laravel: the in-memory SQLite database sees the new tables.
         self::assertTrue(Schema::hasTable('users'));
@@ -47,14 +48,14 @@ final class BridgeTest extends TestCase
         DB::table('users')->insert(['email' => 'a@example.com', 'name' => 'Ana']);
         self::assertSame(1, DB::table('users')->count());
 
-        $this->artisan('schema:plan', ['--exit-code' => true])
+        $this->artisan('ddm:plan', ['--exit-code' => true])
             ->expectsOutputToContain('Nothing to do')
             ->assertExitCode(0);
     }
 
     public function testColumnsFollowLaravelsNullabilityRuleByDefault(): void
     {
-        $this->artisan('schema:apply', ['--force' => true])->assertSuccessful();
+        $this->artisan('ddm:apply', ['--force' => true])->assertSuccessful();
 
         $columns = collect(Schema::getColumns('users'))->keyBy('name');
 
@@ -67,28 +68,28 @@ final class BridgeTest extends TestCase
         config()->set('declarative-migrations.patches', [__DIR__ . '/fixtures/patches']);
         config()->set('app.admin_email', 'admin@example.com');
 
-        $this->artisan('schema:patches')
-            ->expectsOutputToContain('1 pending: they run on the next schema:apply.')
+        $this->artisan('ddm:patches')
+            ->expectsOutputToContain('1 pending: they run on the next ddm:apply.')
             ->assertSuccessful();
 
-        $this->artisan('schema:plan')
+        $this->artisan('ddm:plan')
             ->expectsOutputToContain('[patch before drops] data patch 2026_12_11_seed_admin')
             ->assertSuccessful();
 
-        $this->artisan('schema:apply', ['--force' => true])->assertSuccessful();
+        $this->artisan('ddm:apply', ['--force' => true])->assertSuccessful();
 
         self::assertSame(['admin@example.com'], DB::table('users')->pluck('email')->all());
         self::assertTrue(Schema::hasTable('ddm_data_patches'));
 
-        $this->artisan('schema:plan', ['--exit-code' => true])
+        $this->artisan('ddm:plan', ['--exit-code' => true])
             ->expectsOutputToContain('Nothing to do')
             ->assertExitCode(0);
 
-        $this->artisan('schema:patches')
+        $this->artisan('ddm:patches')
             ->expectsOutputToContain('No pending data patches.')
             ->assertSuccessful();
 
-        $this->artisan('schema:patches:mark-applied', ['patches' => ['2026_12_11_seed_admin']])
+        $this->artisan('ddm:patches:mark-applied', ['patches' => ['2026_12_11_seed_admin']])
             ->expectsOutputToContain('2026_12_11_seed_admin was already recorded; left as it is.')
             ->assertSuccessful();
     }
@@ -100,7 +101,7 @@ final class BridgeTest extends TestCase
             $table->string('migration');
         });
 
-        $this->artisan('schema:plan')->doesntExpectOutputToContain('migrations')->assertSuccessful();
+        $this->artisan('ddm:plan')->doesntExpectOutputToContain('migrations')->assertSuccessful();
     }
 
     public function testSavedPlanRoundTrip(): void
@@ -108,13 +109,13 @@ final class BridgeTest extends TestCase
         $file = tempnam(sys_get_temp_dir(), 'ddm-plan');
 
         try {
-            $this->artisan('schema:plan', ['--out' => $file])->assertSuccessful();
+            $this->artisan('ddm:plan', ['--out' => $file])->assertSuccessful();
 
             $saved = json_decode((string) file_get_contents($file), true);
             self::assertSame('create table users', $saved['steps'][0]['description']);
             self::assertFalse(Schema::hasTable('users'));
 
-            $this->artisan('schema:apply', ['plan' => $file, '--force' => true])
+            $this->artisan('ddm:apply', ['plan' => $file, '--force' => true])
                 ->expectsOutputToContain('still valid')
                 ->assertSuccessful();
 
@@ -122,7 +123,7 @@ final class BridgeTest extends TestCase
             self::assertSame('applied', DB::table('ddm_schema_state')->value('status'));
             self::assertSame('saved', DB::table('ddm_schema_state')->value('source'));
 
-            $this->artisan('schema:history')->expectsOutputToContain('applied')->assertSuccessful();
+            $this->artisan('ddm:history')->expectsOutputToContain('applied')->assertSuccessful();
         } finally {
             @unlink($file);
         }
@@ -133,7 +134,7 @@ final class BridgeTest extends TestCase
         $file = tempnam(sys_get_temp_dir(), 'ddm-plan');
 
         try {
-            $this->artisan('schema:plan', ['--out' => $file])->assertSuccessful();
+            $this->artisan('ddm:plan', ['--out' => $file])->assertSuccessful();
 
             // The database changes before the apply.
             Schema::create('users', static function ($table): void {
@@ -141,18 +142,55 @@ final class BridgeTest extends TestCase
             });
 
             $this->expectException(StalePlan::class);
-            $this->artisan('schema:apply', ['plan' => $file, '--force' => true])->run();
+            $this->artisan('ddm:apply', ['plan' => $file, '--force' => true])->run();
         } finally {
             @unlink($file);
         }
     }
 
-    public function testFamiliesAtRuntime(): void
+    public function testSplitTablesAtRuntime(): void
     {
-        $families = $this->app->make(Families::class);
+        $splitTables = $this->app->make(SplitTables::class);
 
-        self::assertSame('log_2031', $families->ensure('log', 2031));
+        self::assertSame('log_2031', $splitTables->ensure('log', 2031));
         self::assertTrue(Schema::hasTable('log_2031'));
-        self::assertSame('log_' . date('Y'), $families->tableFor('log', now()));
+        self::assertSame('log_' . date('Y'), $splitTables->tableFor('log', now()));
+    }
+
+    public function testSplitTableCommands(): void
+    {
+        $year = (int) date('Y');
+
+        $this->artisan('ddm:split-tables:create', ['--dry-run' => true])
+            ->expectsOutputToContain('would create table log_' . $year)
+            ->assertSuccessful();
+        self::assertFalse(Schema::hasTable('log_' . $year));
+
+        $this->artisan('ddm:split-tables:create')->assertSuccessful();
+        self::assertTrue(Schema::hasTable('log_' . ($year + 1)));
+        self::assertFalse(Schema::hasTable('users'), 'Only split tables are created.');
+
+        $this->app->make(SplitTables::class)->ensure('log', $year - 3);
+
+        $this->artisan('ddm:split-tables:list')
+            ->expectsOutputToContain('log_' . ($year - 3))
+            ->assertSuccessful();
+
+        try {
+            $this->artisan('ddm:split-tables:drop', ['split-table' => 'log', 'keys' => [(string) $year], '--force' => true])->run();
+            self::fail('Dropping the current period should be refused.');
+        } catch (PlanningException $e) {
+            self::assertStringContainsString('would create it again, empty', $e->getMessage());
+        }
+
+        self::assertTrue(Schema::hasTable('log_' . $year));
+
+        $this->artisan('ddm:split-tables:drop', ['split-table' => 'log', '--before' => (string) $year])
+            ->expectsOutputToContain('drop table log_' . ($year - 3) . ' (0 rows)')
+            ->expectsConfirmation('Drop these tables?', 'yes')
+            ->assertSuccessful();
+        self::assertFalse(Schema::hasTable('log_' . ($year - 3)));
+
+        $this->artisan('ddm:history')->expectsOutputToContain('split-tables:drop')->assertSuccessful();
     }
 }

@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 
 final class HistoryCommand extends Command
 {
-    protected $signature = 'schema:history
+    protected $signature = 'ddm:history
         {--database= : The database connection to use}
         {--limit=20 : How many applies to list}';
 
