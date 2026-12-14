@@ -37,19 +37,19 @@ return [
     ],
 
     /*
-     | Table where every schema:apply is recorded (status, steps, errors, hashes, duration).
+     | Table where every ddm:apply is recorded (status, steps, errors, hashes, duration).
      | Created on the first apply and never part of the plan.
      */
     'state_table' => 'ddm_schema_state',
 
     /*
-     | Seconds schema:apply waits for another apply on the same database before giving up.
+     | Seconds ddm:apply waits for another apply on the same database before giving up.
      */
     'lock_timeout' => 60,
 
     /*
      | Data patches: PHP files that return a DataPatch and run once per database, inside
-     | schema:apply. The file name is the id. A file may return a class name instead; the class
+     | ddm:apply. The file name is the id. A file may return a class name instead; the class
      | is then resolved from the container. A missing database/patches directory is fine.
      */
     'patches' => [

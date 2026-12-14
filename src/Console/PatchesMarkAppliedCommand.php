@@ -12,7 +12,7 @@ use Illuminate\Console\Command;
 
 final class PatchesMarkAppliedCommand extends Command
 {
-    protected $signature = 'schema:patches:mark-applied
+    protected $signature = 'ddm:patches:mark-applied
         {patches* : Ids of the patches (file names without .php)}
         {--database= : The database connection to use}';
 

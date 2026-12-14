@@ -16,13 +16,13 @@ final class PlanCommand extends Command
 {
     public const int EXIT_CHANGES = 2;
 
-    protected $signature = 'schema:plan
+    protected $signature = 'ddm:plan
         {--database= : The database connection to use}
         {--sql : Print only the SQL statements}
-        {--out= : Save the plan to this file (JSON), to run it later with "schema:apply <file>"}
+        {--out= : Save the plan to this file (JSON), to run it later with "ddm:apply <file>"}
         {--exit-code : Exit with 2 when the plan is not empty (CI drift check)}';
 
-    protected $description = 'Show what schema:apply would change, without changing anything';
+    protected $description = 'Show what ddm:apply would change, without changing anything';
 
     public function handle(ConnectionFactory $connections, Config $config, Database $database): int
     {
@@ -38,7 +38,7 @@ final class PlanCommand extends Command
         if (is_string($out) && $out !== '') {
             SavedPlan::fromPlan($plan, $connection, (new DefinitionLoader())->fingerprint($config->paths))->write($out);
             $this->output->getErrorStyle()->writeln(sprintf(
-                '<info>Plan saved to %s.</info> Apply it with: php artisan schema:apply %s',
+                '<info>Plan saved to %s.</info> Apply it with: php artisan ddm:apply %s',
                 $out,
                 $out,
             ));

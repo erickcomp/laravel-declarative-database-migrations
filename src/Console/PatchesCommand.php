@@ -13,7 +13,7 @@ use Illuminate\Console\Command;
 
 final class PatchesCommand extends Command
 {
-    protected $signature = 'schema:patches
+    protected $signature = 'ddm:patches
         {--database= : The database connection to use}';
 
     protected $description = 'List the data patches: pending, applied, marked as applied, or changed since';
@@ -43,7 +43,7 @@ final class PatchesCommand extends Command
 
         $pending = count(array_filter($status, static fn (PatchStatus $s): bool => $s->status === PatchStatus::PENDING));
 
-        $this->line($pending === 0 ? 'No pending data patches.' : sprintf('%d pending: they run on the next schema:apply.', $pending));
+        $this->line($pending === 0 ? 'No pending data patches.' : sprintf('%d pending: they run on the next ddm:apply.', $pending));
 
         foreach ($status as $s) {
             if ($s->status === PatchStatus::CHANGED) {

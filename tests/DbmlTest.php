@@ -56,11 +56,11 @@ final class DbmlTest extends TestCase
 
     public function testDbmlFilesAreReadFromTheConfiguredPaths(): void
     {
-        $this->artisan('schema:apply', ['--force' => true])->assertSuccessful();
+        $this->artisan('ddm:apply', ['--force' => true])->assertSuccessful();
 
         self::assertTrue(Schema::hasColumns('users', ['id', 'email']));
 
-        $this->artisan('schema:plan', ['--exit-code' => true])
+        $this->artisan('ddm:plan', ['--exit-code' => true])
             ->expectsOutputToContain('Nothing to do')
             ->assertExitCode(0);
     }
@@ -73,13 +73,13 @@ final class DbmlTest extends TestCase
             $table->string('legacy_hash', 32)->nullable();
         });
 
-        $this->artisan('schema:apply', ['--force' => true, '--allow-destructive' => true, '--skip-destructive' => 'users.legacy_hash'])
+        $this->artisan('ddm:apply', ['--force' => true, '--allow-destructive' => true, '--skip-destructive' => 'users.legacy_hash'])
             ->expectsOutputToContain('skipped (destructive, still pending)')
             ->assertSuccessful();
 
         self::assertTrue(Schema::hasColumn('users', 'legacy_hash'));
 
-        $this->artisan('schema:apply', ['--force' => true, '--allow-destructive' => true])->assertSuccessful();
+        $this->artisan('ddm:apply', ['--force' => true, '--allow-destructive' => true])->assertSuccessful();
 
         self::assertFalse(Schema::hasColumn('users', 'legacy_hash'));
     }
@@ -92,7 +92,7 @@ final class DbmlTest extends TestCase
             $table->string('legacy_hash', 32)->nullable();
         });
 
-        $this->artisan('schema:apply', ['--force' => true, '--skip-destructive-all' => true])->assertSuccessful();
+        $this->artisan('ddm:apply', ['--force' => true, '--skip-destructive-all' => true])->assertSuccessful();
 
         self::assertTrue(Schema::hasColumn('users', 'legacy_hash'));
     }
@@ -101,7 +101,7 @@ final class DbmlTest extends TestCase
     {
         $this->expectException(PlanningException::class);
 
-        $this->artisan('schema:apply', ['--force' => true, '--skip-destructive' => 'users.nope'])->run();
+        $this->artisan('ddm:apply', ['--force' => true, '--skip-destructive' => 'users.nope'])->run();
     }
 
     public function testExplicitNullabilityComesFromTheConfig(): void
@@ -112,6 +112,6 @@ final class DbmlTest extends TestCase
 
         $this->expectException(\ErickComp\DeclarativeDatabaseMigrations\Dbml\DbmlException::class);
         $this->expectExceptionMessage('Column memo must say "null" or "not null"');
-        $this->artisan('schema:plan')->run();
+        $this->artisan('ddm:plan')->run();
     }
 }

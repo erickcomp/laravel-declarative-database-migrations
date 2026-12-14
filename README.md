@@ -2,7 +2,7 @@
 
 Laravel 13+ integration for
 [erickcomp/php-declarative-database-migrations](https://github.com/erickcomp/php-declarative-database-migrations):
-describe the schema in PHP or DBML, review the plan with `schema:plan`, apply it with `schema:apply`.
+describe the schema in PHP or DBML, review the plan with `ddm:plan`, apply it with `ddm:apply`.
 
 > Status: early development. Not on Packagist yet; install from GitHub.
 
@@ -44,7 +44,7 @@ return static function (Database $s): void {
         $t->timestamps();
     });
 
-    $s->family('log', 'log_{year}', function (Table $t) {
+    $s->splitTable('log', 'log_{year}', function (Table $t) {
         $t->id();
         $t->string('level', 10);
         $t->text('message');
@@ -54,23 +54,26 @@ return static function (Database $s): void {
 ```
 
 ```bash
-php artisan schema:plan                       # what would change
-php artisan schema:plan --exit-code           # exit 2 when there are changes (CI drift check)
-php artisan schema:apply                      # asks for confirmation; in production, like migrate
-php artisan schema:apply --force --allow-destructive
-php artisan schema:apply --allow-destructive --skip-destructive=orders,users.legacy_hash  # leave these pending
-php artisan schema:apply --skip-destructive-all   # destructive steps stay pending
-php artisan schema:plan --database=reporting  # another connection from config/database.php
-php artisan schema:plan --out plan.json       # save the plan to review and apply later
-php artisan schema:apply plan.json            # run a saved plan, only if it is still valid
-php artisan schema:history                    # latest applies, from the state table
-php artisan schema:patches                    # data patches: pending, applied, marked, changed
-php artisan schema:patches:mark-applied 2026_12_11_split_full_name   # record without running
-php artisan schema:from-db                    # write definition files from the existing database
+php artisan ddm:plan                       # what would change
+php artisan ddm:plan --exit-code           # exit 2 when there are changes (CI drift check)
+php artisan ddm:apply                      # asks for confirmation; in production, like migrate
+php artisan ddm:apply --force --allow-destructive
+php artisan ddm:apply --allow-destructive --skip-destructive=orders,users.legacy_hash  # leave these pending
+php artisan ddm:apply --skip-destructive-all   # destructive steps stay pending
+php artisan ddm:plan --database=reporting  # another connection from config/database.php
+php artisan ddm:plan --out plan.json       # save the plan to review and apply later
+php artisan ddm:apply plan.json            # run a saved plan, only if it is still valid
+php artisan ddm:history                    # latest applies, from the state table
+php artisan ddm:patches                    # data patches: pending, applied, marked, changed
+php artisan ddm:patches:mark-applied 2026_12_11_split_full_name   # record without running
+php artisan ddm:from-db                    # write definition files from the existing database
+php artisan ddm:split-tables:create        # tables of split tables for the coming periods (cron)
 ```
 
-A typical deploy: CI runs `schema:plan --out plan.json` against a copy of production and attaches
-the file to the pull request; the deploy runs `schema:apply plan.json --force`. If the database,
+Every command of the package starts with `ddm:`, apart from Laravel's own `schema:` commands.
+
+A typical deploy: CI runs `ddm:plan --out plan.json` against a copy of production and attaches
+the file to the pull request; the deploy runs `ddm:apply plan.json --force`. If the database,
 the definition or the data changed in between, the apply refuses and changes nothing.
 Every apply is recorded in `ddm_schema_state`, and two applies never run at the same time on
 the same database (see the core package's README for how the lock works on each database).
@@ -78,15 +81,41 @@ the same database (see the core package's README for how the lock works on each 
 The commands use the PDO of Laravel's own connection, so they see the same database and
 transaction as the application (in-memory SQLite in tests included).
 
-### Table families at runtime
+### Split tables (`log_{year}`)
+
+`ddm:apply` creates the tables that `ensureAhead()` requires. Between deploys, these commands
+create next period's tables, list them and drop old ones:
+
+```bash
+php artisan ddm:split-tables:create               # missing tables of every split table
+php artisan ddm:split-tables:create log --ahead=2 # this time up to two periods ahead
+php artisan ddm:split-tables:list                 # current, missing, frozen, differing from the template
+php artisan ddm:split-tables:drop log 2019 2020   # shows row counts and asks for confirmation
+php artisan ddm:split-tables:drop log --before=2022 --force
+```
+
+Schedule the creation so that next year's table exists before January 1st:
 
 ```php
-use ErickComp\DeclarativeDatabaseMigrations\Families\Families;
+// routes/console.php
+use Illuminate\Support\Facades\Schedule;
 
-$families = app(Families::class);
+Schedule::command('ddm:split-tables:create')->daily();
+```
 
-$table = $families->tableFor('log', now());     // "log_2026"
-$families->ensure('log', now()->addYear());      // creates log_2027 from the template if missing
+`ddm:split-tables:create` never alters nor drops anything. `ddm:split-tables:drop` refuses the
+current period, later ones and tables the definition requires. Both take the apply lock and show
+up in `ddm:history`.
+
+Applications that create tables on demand use the runtime API:
+
+```php
+use ErickComp\DeclarativeDatabaseMigrations\SplitTables\SplitTables;
+
+$splitTables = app(SplitTables::class);
+
+$table = $splitTables->tableFor('log', now());     // "log_2026"
+$splitTables->ensure('log', now()->addYear());      // creates log_2027 from the template if missing
 
 DB::table($table)->insert([...]);
 ```
@@ -95,7 +124,7 @@ DB::table($table)->insert([...]);
 
 For data changes the schema cannot express (splitting a column, moving rows, removing
 duplicates), put a file in `database/patches`. It runs once per database, inside
-`schema:apply`, and the file name is its id:
+`ddm:apply`, and the file name is its id:
 
 ```php
 // database/patches/2026_12_11_split_full_name.php
@@ -113,7 +142,7 @@ return new class extends DataPatch {
 A file may return a class name instead (`return SplitFullName::class;`); the bridge builds it
 with the container, so its constructor can receive services. Patches run by default after new
 columns exist and before columns are dropped (`phase()` changes that), are recorded in
-`ddm_data_patches`, and show up in `schema:plan`. See the core package's README for phases,
+`ddm_data_patches`, and show up in `ddm:plan`. See the core package's README for phases,
 dependencies and failures.
 
 ### Alongside classic migrations
@@ -124,20 +153,20 @@ convention, so tables created by migrations compare equal.
 
 ### Adopting it in an existing project
 
-`schema:from-db` writes the definition files for the tables that are not declared yet, so a
+`ddm:from-db` writes the definition files for the tables that are not declared yet, so a
 project with years of migrations can switch without writing its schema by hand. It is the core
 package's `ddm schema-from-db` (not to be confused with Laravel's `schema:dump`, which writes SQL files).
 
 ```bash
-php artisan schema:from-db                    # into database/schema (the first of "paths")
-php artisan schema:from-db --tables='users,orders_*' --dry-run
-php artisan schema:from-db --family='log_{year}'
-php artisan schema:from-db --no-families --force
-php artisan schema:from-db --format=dbml --out database/schema/app.dbml   # one DBML file
+php artisan ddm:from-db                    # into database/schema (the first of "paths")
+php artisan ddm:from-db --tables='users,orders_*' --dry-run
+php artisan ddm:from-db --split-table='log_{year}'
+php artisan ddm:from-db --no-split-tables --force
+php artisan ddm:from-db --format=dbml --out database/schema/app.dbml   # one DBML file
 ```
 
-Right after it, `schema:plan` shows no changes. Tables whose names differ only by a number
-(`log_2025`, `log_2026`) are suggested as a family; the `migrations` table and the other
+Right after it, `ddm:plan` shows no changes. Tables whose names differ only by a number
+(`log_2025`, `log_2026`) are suggested as a split table; the `migrations` table and the other
 ignored tables are left out. See the core package's README for the details.
 
 ## Configuration

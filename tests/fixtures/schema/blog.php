@@ -11,7 +11,7 @@ return static function (Database $s): void {
         $t->timestamps();
     });
 
-    $s->family('log', 'log_{year}', function (Table $t) {
+    $s->splitTable('log', 'log_{year}', function (Table $t) {
         $t->id();
         $t->string('level', 10);
         $t->text('message');

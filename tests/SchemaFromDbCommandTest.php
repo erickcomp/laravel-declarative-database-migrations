@@ -71,8 +71,8 @@ final class SchemaFromDbCommandTest extends TestCase
             });
         }
 
-        $this->artisan('schema:from-db')
-            ->expectsOutputToContain('suggested family "log", pattern log_{year}')
+        $this->artisan('ddm:from-db')
+            ->expectsOutputToContain('suggested split table "log", pattern log_{year}')
             ->expectsOutputToContain('shows no changes')
             ->assertSuccessful();
 
@@ -84,11 +84,11 @@ final class SchemaFromDbCommandTest extends TestCase
 
         $this->forgetDefinition();
 
-        $this->artisan('schema:plan', ['--exit-code' => true])
+        $this->artisan('ddm:plan', ['--exit-code' => true])
             ->expectsOutputToContain('Nothing to do')
             ->assertExitCode(0);
 
-        $this->artisan('schema:from-db')
+        $this->artisan('ddm:from-db')
             ->expectsOutputToContain('Nothing to generate')
             ->assertSuccessful();
     }
@@ -103,11 +103,11 @@ final class SchemaFromDbCommandTest extends TestCase
         mkdir($this->dir);
         file_put_contents($this->dir . '/notes.php', "<?php\nreturn static function (\$s): void {};\n");
 
-        $this->artisan('schema:from-db')
+        $this->artisan('ddm:from-db')
             ->expectsOutputToContain('already exist')
             ->assertFailed();
 
-        $this->artisan('schema:from-db', ['--force' => true])->assertSuccessful();
+        $this->artisan('ddm:from-db', ['--force' => true])->assertSuccessful();
 
         self::assertStringContainsString("\$s->table('notes'", (string) file_get_contents($this->dir . '/notes.php'));
     }
@@ -126,7 +126,7 @@ final class SchemaFromDbCommandTest extends TestCase
             $table->string('title');
         });
 
-        $this->artisan('schema:from-db', ['--format' => 'dbml', '--out' => $this->dir . '/app.dbml'])
+        $this->artisan('ddm:from-db', ['--format' => 'dbml', '--out' => $this->dir . '/app.dbml'])
             ->expectsOutputToContain('shows no changes')
             ->assertSuccessful();
 
@@ -135,7 +135,7 @@ final class SchemaFromDbCommandTest extends TestCase
 
         $this->forgetDefinition();
 
-        $this->artisan('schema:plan', ['--exit-code' => true])
+        $this->artisan('ddm:plan', ['--exit-code' => true])
             ->expectsOutputToContain('Nothing to do')
             ->assertExitCode(0);
     }
