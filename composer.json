@@ -12,9 +12,19 @@
         "doctrine",
         "dbal"
     ],
+    "homepage": "https://github.com/erickcomp/laravel-declarative-database-migrations",
+    "authors": [
+        {
+            "name": "Erick de Azevedo Lima"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/erickcomp/laravel-declarative-database-migrations/issues",
+        "source": "https://github.com/erickcomp/laravel-declarative-database-migrations"
+    },
     "require": {
         "php": ">=8.4",
-        "erickcomp/php-declarative-database-migrations": "dev-master",
+        "erickcomp/php-declarative-database-migrations": "^1.0",
         "illuminate/console": "^13.0",
         "illuminate/database": "^13.0",
         "illuminate/support": "^13.0"
@@ -23,12 +33,6 @@
         "orchestra/testbench": "^11.0",
         "phpunit/phpunit": "^12.0"
     },
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "https://github.com/erickcomp/php-declarative-database-migrations"
-        }
-    ],
     "autoload": {
         "psr-4": {
             "ErickComp\\LaravelDeclarativeDatabaseMigrations\\": "src/"
@@ -49,6 +53,5 @@
     "config": {
         "sort-packages": true
     },
-    "minimum-stability": "dev",
-    "prefer-stable": true
+    "minimum-stability": "stable"
 }

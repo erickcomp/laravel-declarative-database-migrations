@@ -4,20 +4,12 @@ Laravel 13+ integration for
 [erickcomp/php-declarative-database-migrations](https://github.com/erickcomp/php-declarative-database-migrations):
 describe the schema in PHP or DBML, review the plan with `ddm:plan`, apply it with `ddm:apply`.
 
-> Status: early development. Not on Packagist yet; install from GitHub.
+> Stable since 1.0.0 and versioned with [Semantic Versioning](https://semver.org), like the core package.
 
 ## Installation
 
-```json
-{
-    "repositories": [
-        { "type": "vcs", "url": "https://github.com/erickcomp/php-declarative-database-migrations" },
-        { "type": "vcs", "url": "https://github.com/erickcomp/laravel-declarative-database-migrations" }
-    ],
-    "require": {
-        "erickcomp/laravel-declarative-database-migrations": "dev-master"
-    }
-}
+```bash
+composer require erickcomp/laravel-declarative-database-migrations
 ```
 
 The service provider is discovered automatically. To publish the configuration:
