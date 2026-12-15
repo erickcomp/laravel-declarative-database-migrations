@@ -81,6 +81,22 @@ the same database (see the core package's README for how the lock works on each 
 The commands use the PDO of Laravel's own connection, so they see the same database and
 transaction as the application (in-memory SQLite in tests included).
 
+### Removing columns and tables
+
+Nothing is dropped because it left the definition: drops are declared, and they need
+`--allow-destructive`. When you believe a column or table is no longer used and want the package
+to confirm it, add `requireEmpty: true`:
+
+```php
+$t->dropColumn('legacy_code');                     // dropped, whatever it holds
+$t->dropColumn('old_hash', requireEmpty: true);    // only while every row holds NULL
+$s->dropTable('old_sessions', requireEmpty: true); // only while the table has no rows
+```
+
+`ddm:plan` fails when the column or table holds data, and `ddm:apply` checks again right before
+the DROP, so data written after the plan is never lost. `--allow-destructive` does not override
+it. In DBML, write `dropped [require_empty]`. Details in the core package's README.
+
 ### Split tables (`log_{year}`)
 
 `ddm:apply` creates the tables that `ensureAhead()` requires. Between deploys, these commands
